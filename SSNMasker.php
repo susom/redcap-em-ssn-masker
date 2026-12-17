@@ -96,6 +96,19 @@ class SSNMasker extends AbstractExternalModule
 
 
     /**
+     * Parse an approved-users textarea setting into a list of non-empty, trimmed user names.
+     * An empty setting yields an empty array (not [""]).
+     * @param $setting string|null
+     * @return string[]
+     */
+    function parseApprovedUsers($setting)
+    {
+        $users = preg_split("/\r\n|\n|\r|','/", (string) $setting);
+        $users = array_map('trim', $users);
+        return array_values(array_filter($users, function ($u) { return $u !== ''; }));
+    }
+
+    /**
      * Determine if sunet is member of group 1 or group 2
      * @param $sunet_id string
      * @param $approved_users array
@@ -106,11 +119,19 @@ class SSNMasker extends AbstractExternalModule
     {
 
         $group = $other_group = null;
+        $sunet_id = is_string($sunet_id) ? trim($sunet_id) : '';
 
-        if (in_array($sunet_id, $approved_users)) {
+        // Viewer.php is a no-auth page: off the WebAuth path WEBAUTH_USER is not set. Never match an
+        // empty user, and compare strictly (a loose in_array(null, [""]) is true).
+        if ($sunet_id === '') {
+            $this->emError("Does not have SSN access: no WebAuth user on the request");
+            die ("You do not have access to this feature.  Please contact the project administrators");
+        }
+
+        if (in_array($sunet_id, $approved_users, true)) {
             $group = "1";
             $other_group = "2";
-        } else if (in_array($sunet_id, $approved_users_2)) {
+        } else if (in_array($sunet_id, $approved_users_2, true)) {
             $group = "2";
             $other_group = "1";
         } else {
@@ -208,7 +229,7 @@ class SSNMasker extends AbstractExternalModule
         if (!empty($q['errors'])) {
             $this->emError($q, "Error wiping SSN");
             $errors[] = "An error occurred when clearing the SSN value.
-            Please notify <a href='mailto:redcap-help@list.stanford.edu'>redcap-help@list.stanford.edu</a>
+            Please notify redcap-help@list.stanford.edu
             with the current timestamp and record number that you were working on.
             The SSN may not have been securely cleared from the database.";
         } else {
