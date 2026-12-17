@@ -14,11 +14,13 @@ use REDCap;
 $module->emDebug("Starting SSN Masker");
 $project_id = $module->getProjectId();
 
-$approved_users = preg_split("/\r\n|\n|\r|','/", $module->getProjectSetting('approved-users'));
-$approved_users_2 =  preg_split("/\r\n|\n|\r|','/", $module->getProjectSetting('approved-users-2'));
+// Empty entries are dropped: an empty setting must not produce a [""] list that matches a missing user.
+$approved_users = $module->parseApprovedUsers($module->getProjectSetting('approved-users'));
+$approved_users_2 = $module->parseApprovedUsers($module->getProjectSetting('approved-users-2'));
 
-$record = $_REQUEST['record'];
-$sunet_id = $_SERVER['WEBAUTH_USER'];
+$record = isset($_REQUEST['record']) ? (string) $_REQUEST['record'] : '';
+// Set by WebAuth only on the WebAuth-protected path; empty otherwise (checkIfAuthorizedUser then denies).
+$sunet_id = isset($_SERVER['WEBAUTH_USER']) ? trim((string) $_SERVER['WEBAUTH_USER']) : '';
 
 list($group,$other_group) = $module->checkIfAuthorizedUser($sunet_id, $approved_users, $approved_users_2);
 
@@ -124,7 +126,7 @@ if (isset($ssn) and $ssn == "") {
 <div class='container'>
     <?php
         if (count($errors) > 0) {
-            foreach($errors as $error) print "<div class='alert alert-danger'>" . $error . "</div>";
+            foreach($errors as $error) print "<div class='alert alert-danger'>" . htmlspecialchars($error, ENT_QUOTES) . "</div>";
         } else {
             ?>
                 <div class="jumbotron">
@@ -135,10 +137,10 @@ if (isset($ssn) and $ssn == "") {
                         <form class='form-horizontal' role='form' method='POST' name='ssn_update_form'>
                             <div class="text-center">
                                 <div>
-                                    <h3>View and Wipe SSN for <?php echo "$name [Record $record]" ?></h3>
+                                    <h3>View and Wipe SSN for <?php echo htmlspecialchars("$name [Record $record]", ENT_QUOTES) ?></h3>
                                 </div>
                                 <div>
-                                    Logged in as <?php print $sunet_id ?>
+                                    Logged in as <?php print htmlspecialchars($sunet_id, ENT_QUOTES) ?>
                                 </div>
                                 <div class="text-left" style="margin: 20px 200px;">
                                     In an effort to reduce our exposure to sensitive information, please follow these steps:
@@ -152,8 +154,8 @@ if (isset($ssn) and $ssn == "") {
                                     <i>Please note that once the value is wiped, it can not be recovered.</i>
                                 </div>
                                 <div>
-                                    <div id="ssn" class="button ssn_text"><?php echo $ssn_value ?></div>
-                                    <input type="hidden" name="record" value="<?php echo $record ?>"/>
+                                    <div id="ssn" class="button ssn_text"><?php echo htmlspecialchars((string) $ssn_value, ENT_QUOTES) ?></div>
+                                    <input type="hidden" name="record" value="<?php echo htmlspecialchars($record, ENT_QUOTES) ?>"/>
                                 </div>
                                 <div>
                                     <button id="reveal" class="btn btn-primary" name="submit" value="VIEW">
