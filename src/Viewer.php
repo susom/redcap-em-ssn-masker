@@ -126,7 +126,11 @@ if (isset($ssn) and $ssn == "") {
 <div class='container'>
     <?php
         if (count($errors) > 0) {
-            foreach($errors as $error) print "<div class='alert alert-danger'>" . htmlspecialchars($error, ENT_QUOTES) . "</div>";
+            foreach($errors as $error) {
+                // Messages may contain request values (record id): escape, then link only the fixed help address.
+                $safe = str_replace('redcap-help@list.stanford.edu', "<a href='mailto:redcap-help@list.stanford.edu'>redcap-help@list.stanford.edu</a>", htmlspecialchars($error, ENT_QUOTES));
+                print "<div class='alert alert-danger'>" . $safe . "</div>";
+            }
         } else {
             ?>
                 <div class="jumbotron">

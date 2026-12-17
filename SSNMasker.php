@@ -229,7 +229,7 @@ class SSNMasker extends AbstractExternalModule
         if (!empty($q['errors'])) {
             $this->emError($q, "Error wiping SSN");
             $errors[] = "An error occurred when clearing the SSN value.
-            Please notify <a href='mailto:redcap-help@list.stanford.edu'>redcap-help@list.stanford.edu</a>
+            Please notify redcap-help@list.stanford.edu
             with the current timestamp and record number that you were working on.
             The SSN may not have been securely cleared from the database.";
         } else {
